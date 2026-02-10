@@ -1,0 +1,132 @@
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+    :root { 
+        --turtle-green: #7BCB9E; 
+        --soft-yellow: #FFFDF5; 
+        --text: #5A5A5A; 
+    }
+    
+    .quiz-body { 
+        font-family: 'Noto Sans TC', sans-serif; 
+        background-color: var(--soft-yellow); 
+        padding: 20px;
+        display: flex; justify-content: center; align-items: flex-start;
+        min-height: 100vh;
+    }
+
+    .card { 
+        width: 100%; max-width: 400px; background: white; 
+        border-radius: 40px; padding: 40px 30px; 
+        box-shadow: 0 15px 35px rgba(123, 203, 158, 0.2); 
+        border: 6px solid var(--turtle-green); 
+        text-align: center;
+    }
+
+    .emoji-circle { 
+        width: 100px; height: 100px; margin: 0 auto 20px; 
+        background: #F0F9F4; border-radius: 50%; 
+        display: flex; align-items: center; justify-content: center; 
+        font-size: 50px; border: 3px dashed var(--turtle-green);
+    }
+
+    h2 { color: var(--turtle-green); font-size: 1.3rem; margin-bottom: 25px; line-height: 1.4; }
+
+    .option { 
+        background: #FFFFFF; border: 2px solid #F0F0F0; border-radius: 20px; 
+        padding: 16px; margin-bottom: 12px; cursor: pointer; 
+        transition: 0.3s; font-size: 0.95rem; font-weight: bold;
+        box-shadow: 0 4px 0 #F0F0F0;
+    }
+
+    .option:hover { 
+        transform: translateY(-2px); 
+        background: #F9FFF9; border-color: var(--turtle-green);
+        box-shadow: 0 6px 0 var(--turtle-green);
+    }
+
+    .btn-main {
+        background: var(--turtle-green); color: white; border: none; 
+        padding: 15px 40px; border-radius: 50px; font-size: 1.1rem; 
+        font-weight: bold; cursor: pointer; margin-top: 10px;
+        box-shadow: 0 6px 0 #5E9E7A;
+    }
+
+    #quiz-area, #result-area { display: none; }
+    #start-screen { display: block; }
+</style>
+
+<div class="quiz-body">
+    <div class="card">
+        <div id="start-screen">
+            <div class="emoji-circle">🐢</div>
+            <h2>你是哪種理財人格？<br>讓穩穩龜告訴你！</h2>
+            <button class="btn-main" onclick="startQuiz()">開始測驗</button>
+        </div>
+
+        <div id="quiz-area">
+            <div class="emoji-circle">🐢</div>
+            <h2 id="q-text">載入中...</h2>
+            <div id="options-box"></div>
+        </div>
+
+        <div id="result-area">
+            <h2 id="res-title"></h2>
+            <div class="emoji-circle" id="res-emoji"></div>
+            <p id="res-desc" style="text-align: left; line-height: 1.6; background: #F9F9F9; padding: 20px; border-radius: 20px; font-size: 0.9rem;"></p>
+            <button class="btn-main" onclick="location.reload()">再測一次</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const data = {
+        roles: {
+            "A": { name: "穩穩龜 (穩定型)", emoji: "🐢", desc: "你是最可靠的穩穩龜！重視長期規劃，不求快但求穩。穩穩龜 AI 最喜歡你這種夥伴了，我們一起慢慢累積財富吧！" },
+            "B": { name: "蹦蹦兔 (焦慮型)", emoji: "🐰", desc: "你對理財很有心，但常常會感到焦慮？別擔心，穩穩龜會陪著你，幫你過濾複雜資訊，給你最精準的安全感建議！" },
+            "C": { name: "觀望貓 (避世型)", emoji: "🐱", desc: "理財對你來說有點麻煩？你習慣先觀察再說。沒關係，穩穩龜幫你把複雜變簡單，讓你不用動腦也能優雅管理金錢。" },
+            "D": { name: "樂樂狗 (享樂型)", emoji: "🐶", desc: "生活品質萬歲！你覺得錢錢變成喜歡的樣子才更有意義。穩穩龜會幫你規劃，讓你一邊存錢、一邊也能爽爽過日子！" }
+        },
+        questions: [
+            { q: "看到帳戶餘額變 0 時，你的第一反應？", opts: [{t:"沒關係，都在預算內", v:"A"}, {t:"崩潰！開始進入求生模式", v:"B"}, {t:"先關掉 App 眼不見為淨", v:"C"}, {t:"錢再賺就有，現在爽最重要", v:"D"}] },
+            { q: "關於理財，你覺得最痛苦的是？", opts: [{t:"市場波動讓人睡不著", v:"B"}, {t:"要研究好多複雜數據", v:"A"}, {t:"操作介面太難懂了", v:"C"}, {t:"要犧牲現在的娛樂消費", v:"D"}] },
+            { q: "突然有一筆 5000 元，你會？", opts: [{t:"定期定額投入理財", v:"A"}, {t:"盯著盤勢想找買點", v:"B"}, {t:"先存在戶頭不敢動", v:"C"}, {t:"買個可愛的小廢物犒賞自己", v:"D"}] }
+        ]
+    };
+
+    let cur = 0, pts = {A:0, B:0, C:0, D:0};
+
+    function startQuiz() {
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("quiz-area").style.display = "block";
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = data.questions[cur];
+        document.getElementById("q-text").innerText = q.q;
+        const box = document.getElementById("options-box");
+        box.innerHTML = "";
+        q.opts.forEach(o => {
+            const d = document.createElement("div");
+            d.className = "option";
+            d.innerText = o.t;
+            d.onclick = () => { 
+                pts[o.v]++; 
+                cur++; 
+                if(cur < data.questions.length) showQuestion(); 
+                else showResult(); 
+            };
+            box.appendChild(d);
+        });
+    }
+
+    function showResult() {
+        document.getElementById("quiz-area").style.display = "none";
+        document.getElementById("result-area").style.display = "block";
+        const winner = Object.keys(pts).reduce((a, b) => pts[a] > pts[b] ? a : b);
+        document.getElementById("res-title").innerText = "你是 " + data.roles[winner].name;
+        document.getElementById("res-emoji").innerText = data.roles[winner].emoji;
+        document.getElementById("res-desc").innerText = data.roles[winner].desc;
+    }
+</script>
